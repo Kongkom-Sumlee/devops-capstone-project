@@ -1,0 +1,19 @@
+$ kubectl get deployment,replicaset,pod,service
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/accounts     3/3     3            3           11s
+deployment.apps/postgresql   1/1     1            1           15s
+
+NAME                                    DESIRED   CURRENT   READY   AGE
+replicaset.apps/accounts-7f64db6dc9     3         3         3       11s
+replicaset.apps/postgresql-84f45f6bd6   1         1         1       15s
+
+NAME                              READY   STATUS    RESTARTS     AGE
+pod/accounts-7f64db6dc9-65kv5     1/1     Running   1 (9s ago)   11s
+pod/accounts-7f64db6dc9-kpbd9     1/1     Running   1 (9s ago)   11s
+pod/accounts-7f64db6dc9-tds2v     1/1     Running   1 (9s ago)   11s
+pod/postgresql-84f45f6bd6-prmcq   1/1     Running   0            15s
+
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+service/accounts     NodePort    10.96.192.201   <none>        8080:32457/TCP   11s
+service/kubernetes   ClusterIP   10.96.0.1       <none>        443/TCP          72s
+service/postgresql   ClusterIP   10.96.191.103   <none>        5432/TCP         15s

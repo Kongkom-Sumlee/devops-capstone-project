@@ -1,0 +1,28 @@
+NAMESPACE                    NAME                                                 READY   STATUS        RESTARTS     AGE
+default                      accounts-558757848c-2mxpq                            1/1     Running       0            4s
+default                      accounts-558757848c-6ddpc                            1/1     Running       0            2s
+default                      accounts-558757848c-mg7fv                            1/1     Running       0            1s
+default                      accounts-7f64db6dc9-65kv5                            1/1     Terminating   1 (3m ago)   3m2s
+default                      accounts-7f64db6dc9-kpbd9                            0/1     Completed     1 (3m ago)   3m2s
+default                      accounts-7f64db6dc9-tds2v                            0/1     Completed     1 (3m ago)   3m2s
+default                      affinity-assistant-903e6f83ba-0                      0/1     Completed     0            113s
+default                      cd-pipeline-run-kswph-build-pod                      0/1     Completed     0            51s
+default                      cd-pipeline-run-kswph-clone-pod                      0/1     Completed     0            98s
+default                      cd-pipeline-run-kswph-deploy-pod                     0/1     Completed     0            14s
+default                      cd-pipeline-run-kswph-init-pod                       0/1     Completed     0            113s
+default                      cd-pipeline-run-kswph-lint-pod                       0/1     Completed     0            91s
+default                      cd-pipeline-run-kswph-tests-pod                      0/1     Completed     0            70s
+default                      postgresql-84f45f6bd6-prmcq                          1/1     Running       0            3m6s
+kube-system                  coredns-559f6c778d-hrqph                             1/1     Running       0            3m54s
+kube-system                  coredns-559f6c778d-km55z                             1/1     Running       0            3m54s
+kube-system                  etcd-kind-control-plane                              1/1     Running       0            4m2s
+kube-system                  kindnet-pg2jn                                        1/1     Running       0            3m54s
+kube-system                  kube-apiserver-kind-control-plane                    1/1     Running       0            4m2s
+kube-system                  kube-controller-manager-kind-control-plane           1/1     Running       0            4m2s
+kube-system                  kube-proxy-htv6l                                     1/1     Running       0            3m54s
+kube-system                  kube-scheduler-kind-control-plane                    1/1     Running       0            4m2s
+local-path-storage           local-path-provisioner-75f7fc7dc5-xt2v4              1/1     Running       0            3m54s
+tekton-pipelines-resolvers   tekton-pipelines-remote-resolvers-5f5446c769-xl67s   1/1     Running       0            2m44s
+tekton-pipelines             tekton-events-controller-6647b76669-r592t            1/1     Running       0            2m44s
+tekton-pipelines             tekton-pipelines-controller-566c44757c-l8h6f         1/1     Running       0            2m44s
+tekton-pipelines             tekton-pipelines-webhook-5db5bf57fd-bf256            1/1     Running       0            2m44s
