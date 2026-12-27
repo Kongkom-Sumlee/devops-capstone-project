@@ -55,7 +55,7 @@ jobs:
           set -exo pipefail
           kubectl apply -f https://github.com/tektoncd/pipeline/releases/download/v1.20.0/release.yaml || kubectl apply -f https://infra.tekton.dev/tekton-releases/pipeline/latest/release.yaml
           kubectl wait --for=condition=Available deployment --all -n tekton-pipelines --timeout=300s
-          curl -fsSL https://github.com/tektoncd/cli/releases/download/v0.47.3/tkn_0.47.3_Linux_x86_64.tar.gz | sudo tar xz -C /usr/local/bin tkn
+          curl -fsSLo /tmp/tkn.deb https://github.com/tektoncd/cli/releases/download/v0.46.2/tektoncd-cli-0.46.2_Linux-64bit.deb && sudo dpkg -i /tmp/tkn.deb
           sleep 20
           CATALOG=https://raw.githubusercontent.com/tektoncd/catalog/main/task
           kubectl apply -f $CATALOG/git-clone/0.9/git-clone.yaml
