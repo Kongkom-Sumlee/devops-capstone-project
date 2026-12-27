@@ -1,0 +1,91 @@
+name: Lab Run (kind)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/lab-run.yaml]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create cluster and registry
+        run: |
+          set -ex
+          mkdir -p out
+          curl -fsSLo kind https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64
+          chmod +x kind && sudo mv kind /usr/local/bin/
+          kind create cluster --wait 120s
+          docker run -d --restart=always --name kind-registry --network kind registry:2
+          IP=$(docker inspect -f '{{(index .NetworkSettings.Networks "kind").IPAddress}}' kind-registry)
+          echo "REG=$IP:5000" >> "$GITHUB_ENV"
+          docker exec kind-control-plane mkdir -p /etc/containerd/certs.d/$IP:5000
+          printf '[host."http://%s:5000"]\n' "$IP" | docker exec -i kind-control-plane cp /dev/stdin /etc/containerd/certs.d/$IP:5000/hosts.toml
+      - name: Build Docker image
+        run: |
+          set -exo pipefail
+          docker build -t accounts:1 .
+          { echo '$ docker images accounts'
+            docker images --filter reference=accounts --format 'table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.CreatedSince}}\t{{.Size}}'
+          } | tee out/kube-images
+      - name: Deploy to Kubernetes
+        run: |
+          set -exo pipefail
+          kind load docker-image accounts:1
+          kubectl apply -f deploy/postgresql.yaml
+          kubectl rollout status deployment/postgresql --timeout=180s
+          kubectl apply -f deploy/deployment.yaml -f deploy/service.yaml
+          kubectl rollout status deployment/accounts --timeout=180s
+          sleep 10
+          { echo '$ kubectl get deployment,replicaset,pod,service'
+            kubectl get deployment,replicaset,pod,service
+          } | tee out/kube-deploy-accounts
+          kubectl port-forward service/accounts 8080:8080 >/dev/null &
+          sleep 5
+          curl -fsS -H 'X-Forwarded-Proto: https' http://localhost:8080/ | tee out/kube-app-output
+          kill %1
+      - name: Run Tekton CD pipeline
+        run: |
+          set -exo pipefail
+          kubectl apply -f https://github.com/tektoncd/pipeline/releases/download/v1.20.0/release.yaml || kubectl apply -f https://infra.tekton.dev/tekton-releases/pipeline/latest/release.yaml
+          kubectl wait --for=condition=Available deployment --all -n tekton-pipelines --timeout=300s
+          curl -fsSL https://github.com/tektoncd/cli/releases/download/v0.47.3/tkn_0.47.3_Linux_x86_64.tar.gz | sudo tar xz -C /usr/local/bin tkn
+          sleep 20
+          CATALOG=https://raw.githubusercontent.com/tektoncd/catalog/main/task
+          kubectl apply -f $CATALOG/git-clone/0.9/git-clone.yaml
+          kubectl apply -f $CATALOG/flake8/0.1/flake8.yaml
+          kubectl apply -f $CATALOG/buildah/0.9/buildah.yaml
+          kubectl apply -f tekton/tasks.yaml
+          kubectl create serviceaccount pipeline
+          kubectl create rolebinding pipeline-edit --clusterrole=edit --serviceaccount=default:pipeline
+          printf 'apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: pipelinerun-pvc\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 1Gi\n' | kubectl apply -f -
+          # no ClusterTask outside OpenShift, and the local registry is plain HTTP
+          sed '/name: IMAGE/{n;a\      - name: TLSVERIFY\n        value: "false"
+          }' tekton/pipeline.yaml | sed '/kind: ClusterTask/d' | kubectl apply -f -
+          timeout 900 tkn pipeline start cd-pipeline -p repo-url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git -p branch=main -p build-image=$REG/accounts:cd -w name=pipeline-workspace,claimName=pipelinerun-pvc -s pipeline --showlog 2>&1 | tee out/pipelinerun.txt
+          { echo; tkn pipelinerun list
+            kubectl get pipelinerun -o jsonpath='{.items[0].status.conditions[0].message}'; echo
+          } | tee -a out/pipelinerun.txt
+          test "$(kubectl get pipelinerun -o jsonpath='{.items[0].status.conditions[0].status}')" = True
+          kubectl rollout status deployment/accounts --timeout=180s
+      - name: Save results to lab-output branch
+        if: always()
+        run: |
+          kubectl get pods -A > out/debug-pods.txt 2>&1 || true
+          echo "run $GITHUB_RUN_ID commit $GITHUB_SHA status ${{ job.status }}" > out/run-info
+          cp -r out /tmp/out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan lab-output
+          git rm -rqf .
+          cp /tmp/out/* .
+          rm -rf out
+          git add -A
+          git commit -qm "Lab run results [skip ci]"
+          git push -f origin lab-output
